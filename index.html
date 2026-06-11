@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus AI - Master Trained Edition</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        :root {
+            --bg-dark: #0b0f19; --sidebar-bg: #131a2c; --chat-bg: #0f1626;
+            --primary-accent: #6366f1; --secondary-accent: #a855f7; --neon-cyan: #06b6d4;
+            --text-main: #f3f4f6; --text-muted: #9ca3af; --border-color: #1f293d;
+            --user-msg-bg: #2563eb; --bot-msg-bg: #1e293b;
+        }
+        body { background-color: var(--bg-dark); color: var(--text-main); display: flex; height: 100vh; overflow: hidden; }
+        
+        /* SIDEBAR */
+        .sidebar { width: 260px; background-color: var(--sidebar-bg); border-right: 1px solid var(--border-color); display: flex; flex-direction: column; justify-content: space-between; padding: 20px; flex-shrink: 0; }
+        .brand { display: flex; align-items: center; gap: 10px; font-size: 1.2rem; font-weight: 700; background: linear-gradient(to right, var(--primary-accent), var(--secondary-accent)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 30px; }
+        .new-chat-btn { background: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent)); color: white; border: none; padding: 12px; border-radius: 8px; font-weight: 500; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; transition: all 0.2s ease; }
+        .new-chat-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+        .history-section { flex-grow: 1; margin-top: 25px; overflow-y: auto; }
+        .history-title { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 10px; }
+        .history-item { padding: 10px; border-radius: 6px; cursor: pointer; font-size: 0.9rem; color: var(--text-muted); margin-bottom: 5px; transition: background 0.2s; }
+        .history-item.active, .history-item:hover { background-color: var(--border-color); color: var(--text-main); }
+        
+        /* SIDEBAR FOOTER */
+        .sidebar-footer { border-top: 1px solid var(--border-color); padding-top: 15px; display: flex; align-items: center; gap: 12px; font-size: 0.9rem; }
+        .user-avatar { width: 42px; height: 42px; border-radius: 50%; background: linear-gradient(135deg, #06b6d4, #6366f1); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.1rem; color: white; box-shadow: 0 0 10px rgba(6, 182, 212, 0.4); border: 2px solid rgba(255, 255, 255, 0.1); }
+        .dev-info { display: flex; flex-direction: column; }
+        .dev-name { font-size: 0.95rem; font-weight: 700; letter-spacing: 0.5px; background: linear-gradient(135deg, #ffffff 30%, #a855f7, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .dev-role { font-size: 0.75rem; color: var(--neon-cyan); font-weight: 500; text-transform: uppercase; margin-top: 1px; }
+
+        /* MAIN CHAT AREA */
+        .chat-container { flex-grow: 1; background-color: var(--chat-bg); display: flex; flex-direction: column; position: relative; min-width: 0; }
+        .chat-header { padding: 18px 30px; border-bottom: 1px solid var(--border-color); display: flex; justify-content: space-between; align-items: center; }
+        .status-dot { width: 8px; height: 8px; background-color: #10b981; border-radius: 50%; box-shadow: 0 0 8px #10b981; display: inline-block; margin-right: 5px; }
+        
+        .welcome-screen { position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); text-align: center; width: 100%; max-width: 600px; padding: 20px; display: flex; flex-direction: column; align-items: center; gap: 15px; transition: opacity 0.3s ease; z-index: 10; }
+        .welcome-screen h1 { font-size: 2.5rem; font-weight: 700; color: var(--text-main); }
+        .welcome-screen p { color: var(--text-muted); font-size: 1rem; line-height: 1.5; }
+
+        .chat-messages { flex-grow: 1; padding: 30px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px; max-width: 850px; width: 100%; margin: 0 auto; scroll-behavior: smooth; }
+        .message { display: flex; gap: 15px; max-width: 80%; animation: fadeIn 0.3s ease forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .message.user { align-self: flex-end; flex-direction: row-reverse; }
+        .message.bot { align-self: flex-start; }
+        .msg-avatar { width: 35px; height: 35px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.1rem; flex-shrink: 0; }
+        .user .msg-avatar { background-color: var(--user-msg-bg); }
+        .bot .msg-avatar { background: linear-gradient(135deg, var(--primary-accent), var(--secondary-accent)); }
+        .msg-bubble { padding: 14px 20px; border-radius: 12px; font-size: 0.95rem; line-height: 1.6; word-break: break-word; }
+        .user .msg-bubble { background-color: var(--user-msg-bg); color: white; border-top-right-radius: 2px; }
+        .bot .msg-bubble { background-color: var(--bot-msg-bg); color: var(--text-main); border-top-left-radius: 2px; border: 1px solid var(--border-color); }
+        
+        .msg-bubble strong { color: var(--neon-cyan); }
+        .msg-bubble ul { margin-left: 20px; margin-top: 10px; }
+        .msg-bubble li { margin-bottom: 5px; }
+
+        /* INPUT AREA */
+        .chat-input-area { padding: 20px 30px 30px 30px; background-color: var(--chat-bg); }
+        .input-container-box { max-width: 800px; margin: 0 auto; background-color: var(--sidebar-bg); border: 1px solid var(--border-color); border-radius: 12px; display: flex; flex-direction: column; overflow: hidden; }
+        .input-wrapper { display: flex; align-items: center; padding: 5px 10px; }
+        #user-input { width: 100%; background: transparent; border: none; outline: none; color: var(--text-main); padding: 14px; font-size: 0.95rem; }
+        #send-btn { background-color: var(--primary-accent); color: white; border: none; width: 40px; height: 40px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        #send-btn:hover { background-color: var(--secondary-accent); }
+        .disclaimer { text-align: center; font-size: 0.75rem; color: var(--text-muted); margin-top: 8px; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--border-color); border-radius: 10px; }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div>
+            <div class="brand"><span>🤖</span> Nexus AI Master</div>
+            <button class="new-chat-btn" onclick="resetToWelcome()"><span>+</span> New Chat</button>
+            <div class="history-section">
+                <div class="history-title">Trained Categories</div>
+                <div class="history-item">Health & Fitness</div>
+                <div class="history-item">Technology & AI</div>
+                <div class="history-item">Business & Finance</div>
+                <div class="history-item">Cooking & Travel</div>
+                <div class="history-item">Daily Routine</div>
+            </div>
+        </div>
+        <div class="sidebar-footer">
+            <div class="user-avatar">K</div>
+            <div class="dev-info">
+                <p class="dev-name">KAWNAIN ZAFAR</p>
+                <p class="dev-role">Master AI Trainer</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="chat-header">
+            <div>
+                <h3>Nexus Pro Knowledge Agent</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted);">Trained on 100+ Topics by Kawnain</p>
+            </div>
+            <div>
+                <span class="status-dot"></span>
+                <span style="font-size: 0.85rem; color: var(--text-muted);">Brain Online</span>
+            </div>
+        </div>
+
+        <div class="welcome-screen" id="welcome-view">
+            <h1>Ask me anything!</h1>
+            <p>Main Kawnain Zafar ka train kiya hua AI hoon. Aap mujhse Health, Tech, Business, Finance, Cooking ya Daily Routine ka koi bhi sawal pooch sakte hain!</p>
+        </div>
+
+        <div class="chat-messages" id="chat-box"></div>
+
+        <div class="chat-input-area">
+            <div class="input-container-box">
+                <div class="input-wrapper">
+                    <input type="text" id="user-input" placeholder="Type your question here (e.g., AI kya hai? Biryani kaise banayein?)..." onkeypress="checkEnter(event)">
+                    <button id="send-btn" onclick="sendMessage()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
+                    </button>
+                </div>
+            </div>
+            <div class="disclaimer">Powered by Nexus Master Brain - Customized Knowledge Base Active.</div>
+        </div>
+    </div>
+
+    <script>
+        const chatBox = document.getElementById('chat-box');
+        const userInput = document.getElementById('user-input');
+        const welcomeView = document.getElementById('welcome-view');
+        let isFirstMessage = true;
+
+        // ==========================================
+        // 🔥 THE AI BRAIN (KNOWLEDGE BASE ENGINE) 🔥
+        // ==========================================
+        // Yahan humne aapke saare sawalon ka data dal diya hai.
+        const aiBrain = [
+            // GREETINGS
+            { keywords: ["hi", "hello", "hey", "salam", "assalam"], answer: "Hello! 😊 Kawnain Zafar ne mujhe bohot sari nayi cheezon par train kiya hai. Boliye, main aapki kya madad kar sakta hoon?" },
+            
+            // DAILY ROUTINE & LIFESTYLE
+            { keywords: ["subah", "jaldi", "utha", "wake up"], answer: "Subah jaldi uthne ka best tareeqa yeh hai ke raat ko jaldi sone ki aadat banayein. Sone se 1 ghanta pehle mobile ka use chhod dein aur alarm ko bed se thoda door rakhein taake uthna pade!" },
+            { keywords: ["time", "management", "manage"], answer: "Time management ke liye <strong>'To-Do List'</strong> banayein. Sab se mushkil aur zaroori kaam din ke shuru mein khatam karein aur 'Pomodoro Technique' (25 min kaam, 5 min aaram) use karein." },
+            { keywords: ["ghar", "organize", "saaf"], answer: "Ghar ko organize rakhne ke liye '15-Minute Rule' apnayein. Rozana sirf 15 minute har room ki extra cheezein unki jagah par rakhein. Cheezon ko clutter na hone dein." },
+            { keywords: ["energetic", "energy", "din bhar"], answer: "Din bhar energetic rehne ke liye subah ka nashta (breakfast) healthy karein, paani zyada piyein, aur din mein halki stretching zaroor karein." },
+            { keywords: ["mobile", "addiction", "kam"], answer: "Mobile addiction kam karne ke liye notifications off kar dein. Screen time limit apps use karein aur bed par mobile le kar na jayein." },
+            { keywords: ["stress", "control", "tension"], answer: "Stress kam karne ke liye deep breathing (lambay saans) karein, nature mein walk karein, aur overthinking se bachne ke liye apne khayalat ko paper par likhein." },
+            { keywords: ["neend", "achi", "sleep"], answer: "Achi neend ke liye room ko dark aur thanda rakhein. Raat ko caffeine (chai/coffee) na piyein aur sone ka ek fixed time banayein." },
+            
+            // HEALTH
+            { keywords: ["weight", "loss", "vazan", "kam"], answer: "Weight loss ke liye Calories deficit mein rahein (jitni calories khayein, us se zyada burn karein). Chini (sugar) aur junk food chhod dein, aur roz 30-40 min cardio ya walk karein." },
+            { keywords: ["weight", "gain", "mota"], answer: "Weight gain karne ke liye healthy calories badhayein jaise ke keley (bananas), dry fruits, peanut butter, aur protein wali ghiza khayein. Sath weight lifting exercise karein." },
+            { keywords: ["protein", "kya"], answer: "Protein hamare body ke muscles aur tissues ko banane aur repair karne ka main source hai. Yeh andon (eggs), meat, daalon aur doodh mein paya jata hai." },
+            { keywords: ["pani", "kitna", "water"], answer: "Din mein kam az kam 8 se 10 glass (takreeban 2.5 se 3 liters) pani peena chahiye taake body hydrated rahe." },
+            { keywords: ["immunity", "strong", "bimari"], answer: "Immunity badhane ke liye Vitamin C (orange, lemon) khayein, proper neend lein, aur roz exercise karein. Haldi aur adrak ka istemal bhi faidamand hai." },
+            { keywords: ["healthy", "breakfast", "nashta"], answer: "Healthy breakfast mein complex carbs aur protein hona chahiye. Jaise ke: Oats (Daliya), Ublay hue Anday (Boiled eggs), aur fruits." },
+
+            // TECHNOLOGY & EDUCATION
+            { keywords: ["ai kya", "artificial intelligence"], answer: "AI (Artificial Intelligence) computer science ki wo branch hai jismein machines aur computers ko insano ki tarah sochne, samajhne aur faisla karne ki salahiyat di jati hai." },
+            { keywords: ["machine learning"], answer: "Machine Learning AI ka ek hissa hai jismein hum system ko data dete hain, aur system khud us data se seekh kar apne aap ko behtar banata hai, baghair bar bar code kiye." },
+            { keywords: ["chatgpt", "gemini"], answer: "ChatGPT aur Gemini dono bohot advanced AI Language Models hain jo insano ki tarah baat kar sakte hain, sawalon ke jawab de sakte hain, aur coding/writing mein madad kar sakte hain." },
+            { keywords: ["programming", "seekhein", "coding"], answer: "Programming seekhne ke liye pehle ek aasan language (jaise Python ya JavaScript) chunein. YouTube par free tutorials dekhein aur roz chote chote code likh kar practice karein." },
+            { keywords: ["english", "fluently", "bolen"], answer: "English fluently bolne ke liye rozana English sunne ki aadat dalein (Podcasts/Movies). Grammarly use karein aur sheeshe (mirror) ke samne bolne ki practice karein. Galti karne se na darein!" },
+            { keywords: ["maths", "improve"], answer: "Maths improve karne ka sirf ek hi formula hai: <strong>Practice!</strong> Basic concepts ko strong karein aur formula yaad karne ke bajaye unki logic samajhne ki koshish karein." },
+            
+            // BUSINESS & FINANCE
+            { keywords: ["business", "start", "shuru"], answer: "Business start karne ke liye sab se pehle ek problem dhoondein jo aap solve kar sakte hain. Market research karein, ek solid plan banayein aur kam budget se test launch (MVP) karein." },
+            { keywords: ["brand", "banayein"], answer: "Brand banane ke liye sirf logo kaafi nahi, aapki customer service, product ki quality aur aapki story strong honi chahiye. Consistency brand ki jaan hoti hai." },
+            { keywords: ["budget", "banayein", "saving"], answer: "Budget banane ke liye <strong>50/30/20 rule</strong> apnayein:<br><ul><li>50% Zarooriyat (Rent, Groceries)</li><li>30% Khwahishat (Dining out, shopping)</li><li>20% Savings aur Investments.</li></ul>" },
+            { keywords: ["passive", "income"], answer: "Passive income wo paisa hai jo aapke active kaam kiye baghair aata rahe, jaise ke kisi property ka rent, YouTube channel ki ad revenue, ya kisi investment par profit." },
+            { keywords: ["stock", "market", "mutual fund"], answer: "Stock market mein aap companies ke hisse (shares) khareedte hain. Agar company faide mein jaye to apka share price badhta hai. Samajh kar invest karna zaroori hai!" },
+
+            // COOKING
+            { keywords: ["biryani", "banate", "banayein"], answer: "Zabardast Biryani banane ke liye:<br>1. Pyaaz brown kar ke nikal lein.<br>2. Gosht (Chicken/Beef) ko dahi aur biryani masalay mein marinate karein.<br>3. Chawal 70% boil karein.<br>4. Layering kar ke 15 minute dam (steam) par rakh dein. Lijiye tayyar hai!" },
+            { keywords: ["tea", "chai"], answer: "Perfect chai ke liye: 1 cup pani boil karein, 1 chammach patti aur cheeni dalein. Rang nikalne par 1 cup doodh dalein aur achi tarah ubaal lein. Elaichi dalna mat bhooliye ga!" },
+            { keywords: ["cake", "bake"], answer: "Basic Cake Recipe: Maida, Cheeni, Anday, aur Butter ko same quantity mein lein. Baking powder dalein, achi tarah mix karein aur oven mein 180°C par 30-35 minute bake karein." },
+            
+            // TRAVEL
+            { keywords: ["travel", "budget", "cheap"], answer: "Budget travel ke liye flights incognito mode mein search karein. Off-season mein travel karein aur hotels ke bajaye Hostels ya Airbnb use karein." },
+            { keywords: ["passport", "banwayein"], answer: "Passport banwane ke liye apne mulk ke official passport office (ya website) par apply karein. Apni ID, pictures aur fee voucher sath lekar jayein." },
+
+            // SOCIAL MEDIA
+            { keywords: ["instagram", "growth", "followers"], answer: "Instagram par growth ke liye Trending Audio par Reels banayein, daily consistently post karein, aur apni audience ke comments ka reply zaroor karein." },
+            { keywords: ["youtube", "start", "channel"], answer: "YouTube channel ke liye kisi ek 'Niche' (Topic) ko select karein (jaise Tech, Vlogging, Cooking). Achi audio quality par focus karein aur catchy Thumbnails banayein." },
+            
+            // HOME & FAMILY
+            { keywords: ["bachon", "parwarish", "kids"], answer: "Bachon ki achi parwarish ke liye unhe waqt dein, unki baatein sunein, aur galti par daantne ke bajaye pyaar se samjhayein. Bachay wahi karte hain jo maa baap ko karte dekhte hain." }
+        ];
+
+        // 🧠 BRAIN SEARCH FUNCTION
+        function findAnswerInBrain(userQuestion) {
+            let lowerQuestion = userQuestion.toLowerCase();
+            
+            // AI Brain mein saari entry check karega
+            for (let i = 0; i < aiBrain.length; i++) {
+                let currentEntry = aiBrain[i];
+                // Har entry ke keywords check karega
+                for (let j = 0; j < currentEntry.keywords.length; j++) {
+                    if (lowerQuestion.includes(currentEntry.keywords[j])) {
+                        return currentEntry.answer; // Jawab mil gaya!
+                    }
+                }
+            }
+            // Agar sawal brain mein nahi hai:
+            return "Kawnain bhai ne mujhe abhi is topic par train nahi kiya. Lekin aap koi aur sawal (jaise Health, Biryani, AI, ya Time Management) ke baare mein pooch sakte hain!";
+        }
+
+        function sendMessage() {
+            const text = userInput.value.trim();
+            if (text === "") return;
+
+            if (isFirstMessage) {
+                welcomeView.style.display = 'none';
+                isFirstMessage = false;
+            }
+
+            appendUserMessage(text);
+            userInput.value = ""; 
+            scrollToBottom();
+
+            // Bot ki sochne ki acting (Timeout)
+            setTimeout(() => {
+                // YAHAN AI APNE BRAIN SE JAWAB NIKALEGA!
+                let replyText = findAnswerInBrain(text);
+                appendBotResponse(replyText);
+            }, 600);
+        }
+
+        function appendUserMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', 'user');
+            messageDiv.innerHTML = `<div class="msg-avatar">K</div><div class="msg-bubble"><span>${text}</span></div>`;
+            chatBox.appendChild(messageDiv);
+        }
+
+        function appendBotResponse(fullText) {
+            const messageDiv = document.createElement('div');
+            messageDiv.classList.add('message', 'bot');
+            messageDiv.innerHTML = `
+                <div class="msg-avatar">🤖</div>
+                <div class="msg-bubble">
+                    <span class="typing-text"></span>
+                </div>`;
+                
+            chatBox.appendChild(messageDiv);
+            
+            const typingSpan = messageDiv.querySelector('.typing-text');
+            
+            let i = 0;
+            let isTag = false;
+            let tagBuffer = "";
+
+            function typeLetter() {
+                if (i < fullText.length) {
+                    let char = fullText.charAt(i);
+                    if (char === '<') isTag = true;
+                    
+                    if (isTag) {
+                        tagBuffer += char;
+                        if (char === '>') {
+                            isTag = false;
+                            typingSpan.innerHTML += tagBuffer;
+                            tagBuffer = "";
+                        }
+                    } else {
+                        typingSpan.innerHTML += char;
+                    }
+                    i++;
+                    scrollToBottom();
+                    setTimeout(typeLetter, isTag ? 0 : 15); // Typing speed
+                }
+            }
+            typeLetter();
+        }
+
+        function checkEnter(event) {
+            if (event.key === 'Enter') sendMessage();
+        }
+
+        function scrollToBottom() {
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function resetToWelcome() {
+            chatBox.innerHTML = "";
+            welcomeView.style.display = 'flex';
+            isFirstMessage = true;
+        }
+    </script>
+</body>
+</html>
